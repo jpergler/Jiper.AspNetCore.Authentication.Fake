@@ -15,6 +15,7 @@
 
   <ItemGroup>
     <None Include="..\..\README.md" Pack="true" PackagePath="\" />
+    <None Include="build\Jiper.AspNetCore.Authentication.Fake.targets" Pack="true" PackagePath="build\;buildTransitive\" />
     <InternalsVisibleTo Include="Jiper.AspNetCore.Authentication.Fake.Tests" />
   </ItemGroup>
 

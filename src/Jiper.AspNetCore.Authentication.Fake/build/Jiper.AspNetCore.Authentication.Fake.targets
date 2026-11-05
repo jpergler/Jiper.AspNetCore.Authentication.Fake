@@ -1,0 +1,20 @@
+<Project>
+
+  <!--
+    The fake sign-in lets anybody in as anybody. Publishing an application that references it in
+    Release is almost always a mistake, so it fails here unless the application says it means it -
+    for a test environment that really should run the fake sign-in, for instance:
+
+      <AllowFakeAuthenticationInRelease>true</AllowFakeAuthenticationInRelease>
+
+    The better fix is to reference the package only where it is used, e.g.
+      <PackageReference Include="Jiper.AspNetCore.Authentication.Fake" Condition="'$(Configuration)' == 'Debug'" />
+  -->
+  <Target Name="JiperFakeAuthenticationPublishGuard"
+          BeforeTargets="PrepareForPublish"
+          Condition="'$(Configuration)' == 'Release' and '$(AllowFakeAuthenticationInRelease)' != 'true'">
+    <Error Code="JIPERFAKE001"
+           Text="$(MSBuildProjectName) is being published in Release with Jiper.AspNetCore.Authentication.Fake, a sign-in that lets anybody in as anybody. Reference the package only in Debug builds, or set the AllowFakeAuthenticationInRelease property to true if this publish really is for an environment that should run the fake sign-in." />
+  </Target>
+
+</Project>
