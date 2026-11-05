@@ -76,6 +76,29 @@ public sealed class SignInTests
     }
 
     [Fact]
+    public async Task The_signing_in_hook_shapes_the_claims_with_the_application_s_services()
+    {
+        await using var app = await StartAsync(
+            options => options.OnSigningIn = context =>
+            {
+                var tenant = context.HttpContext.RequestServices.GetRequiredService<TenantDirectory>();
+                context.Identity.AddClaim(new Claim("oid", context.User.Id));
+                context.Identity.AddClaim(new Claim("tid", tenant.TenantOf(context.User)));
+                context.Identity.RemoveClaim(context.Identity.FindFirst(ClaimTypes.Email));
+                return Task.CompletedTask;
+            },
+            services => services.AddScoped<TenantDirectory>());
+        using var browser = new Browser(app);
+
+        await browser.GetAsync("/_fake-sign-in/as/alice");
+        var claims = await browser.GetStringAsync("/claims");
+
+        Assert.Contains("oid=alice", claims, StringComparison.Ordinal);
+        Assert.Contains("tid=tenant-of-alice", claims, StringComparison.Ordinal);
+        Assert.DoesNotContain(ClaimTypes.Email, claims, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task A_sign_in_without_the_page_s_antiforgery_token_is_refused()
     {
         await using var app = await StartAsync();
@@ -197,10 +220,11 @@ public sealed class SignInTests
             app: app => app.MapFakeSignIn()));
     }
 
-    private static Task<WebApplication> StartAsync(Action<FakeSignInOptions>? configure = null) =>
+    private static Task<WebApplication> StartAsync(Action<FakeSignInOptions>? configure = null, Action<IServiceCollection>? moreServices = null) =>
         TestApp.StartAsync(
             services: services =>
             {
+                moreServices?.Invoke(services);
                 services.AddAuthentication(FakeAuthenticationDefaults.AuthenticationScheme).AddFakeSignIn(configure);
                 services.AddAuthorizationBuilder()
                     .SetFallbackPolicy(new Microsoft.AspNetCore.Authorization.AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
@@ -216,4 +240,11 @@ public sealed class SignInTests
                 app.MapGet("/is-admin", (HttpContext context) => context.User.IsInRole("Admin").ToString());
                 app.MapGet("/admin", () => "admin").RequireAuthorization(policy => policy.RequireRole("Admin"));
             });
+
+    private sealed class TenantDirectory
+    {
+        private readonly string prefix = "tenant-of-";
+
+        public string TenantOf(FakeUser user) => prefix + user.Id;
+    }
 }

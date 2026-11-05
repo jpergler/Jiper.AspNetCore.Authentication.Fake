@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Builder;
@@ -105,7 +106,13 @@ public static class FakeSignInEndpoints
 
     private static async Task<IResult> SignInAsAsync(HttpContext context, FakeUser user, FakeSignInOptions options, string? returnUrl)
     {
-        await context.SignInAsync(FakeAuthenticationDefaults.AuthenticationScheme, FakePrincipal.For(user, options)).ConfigureAwait(false);
+        var principal = FakePrincipal.For(user, options);
+        if (options.OnSigningIn is { } onSigningIn)
+        {
+            await onSigningIn(new FakeSigningInContext(context, user, (ClaimsIdentity)principal.Identity!)).ConfigureAwait(false);
+        }
+
+        await context.SignInAsync(FakeAuthenticationDefaults.AuthenticationScheme, principal).ConfigureAwait(false);
         return Results.Redirect(ReturnUrl.Or(returnUrl, ReturnUrl.Root(context)));
     }
 

@@ -29,6 +29,13 @@ public sealed class FakeSignInOptions
     /// <summary>The claim type the user's roles are issued under, and the identity's role claim type.</summary>
     public string RoleClaimType { get; set; } = ClaimTypes.Role;
 
+    /// <summary>
+    /// Called before a user is signed in, to shape the claims the way the real sign-in would issue
+    /// them — the claim types of an identity provider, claims looked up in the application's
+    /// database. The identity already carries the user's id, name, e-mail, roles and claims.
+    /// </summary>
+    public Func<FakeSigningInContext, Task>? OnSigningIn { get; set; }
+
     /// <summary>The texts of the sign-in page.</summary>
     public FakeSignInTexts Texts { get; } = new();
 }
