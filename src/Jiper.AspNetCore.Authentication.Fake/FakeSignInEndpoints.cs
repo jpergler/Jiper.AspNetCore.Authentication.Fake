@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using Jiper.AspNetCore.Authentication.Fake.Internal;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Builder;
@@ -60,15 +61,17 @@ public static class FakeSignInEndpoints
         HttpContext context, IFakeUserSource users, IAntiforgery antiforgery, FakeSignInOptions options, string? message)
     {
         var signedIn = await context.AuthenticateAsync(FakeAuthenticationDefaults.AuthenticationScheme).ConfigureAwait(false);
-        var page = new FakeSignInPage(
-            options.Texts,
-            await users.GetUsersAsync(context.RequestAborted).ConfigureAwait(false),
-            BasePath(context, options),
-            antiforgery.GetAndStoreTokens(context),
-            ReturnUrl.LocalOrNull(context.Request.Query[ReturnUrlParameter]),
-            signedIn.Succeeded ? signedIn.Principal.Identity?.Name : null,
-            message);
-        return Results.Content(page.Render(), "text/html; charset=utf-8");
+        var html = await FakeSignInPageRenderer.RenderAsync(context, new Dictionary<string, object?>
+        {
+            [nameof(FakeSignInPage.Texts)] = options.Texts,
+            [nameof(FakeSignInPage.Users)] = await users.GetUsersAsync(context.RequestAborted).ConfigureAwait(false),
+            [nameof(FakeSignInPage.BasePath)] = BasePath(context, options),
+            [nameof(FakeSignInPage.Antiforgery)] = antiforgery.GetAndStoreTokens(context),
+            [nameof(FakeSignInPage.ReturnUrl)] = ReturnUrl.LocalOrNull(context.Request.Query[ReturnUrlParameter]),
+            [nameof(FakeSignInPage.SignedInAs)] = signedIn.Succeeded ? signedIn.Principal.Identity?.Name : null,
+            [nameof(FakeSignInPage.Message)] = message,
+        }).ConfigureAwait(false);
+        return Results.Content(html, "text/html; charset=utf-8");
     }
 
     private static async Task<IResult> SignInAsync(HttpContext context, IFakeUserSource users, IAntiforgery antiforgery, IOptions<FakeSignInOptions> options)

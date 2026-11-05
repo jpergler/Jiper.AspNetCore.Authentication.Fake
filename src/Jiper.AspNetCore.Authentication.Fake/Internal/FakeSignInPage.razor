@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
+    <title>@Texts.Title</title>
+    <style>
+        body { font-family: system-ui, sans-serif; background: #f4f5f7; color: #1f2328; margin: 0; padding: 3rem 1rem; }
+        main { max-width: 28rem; margin: 0 auto; background: #fff; border-radius: .75rem; padding: 2rem; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+        h1 { font-size: 1.25rem; margin: 0 0 .5rem; }
+        p { margin: 0 0 1rem; }
+        .warning { background: #fff4e5; color: #7a4b00; border-radius: .5rem; padding: .75rem; font-size: .875rem; }
+        .message { background: #eaf2ff; color: #0b3d91; border-radius: .5rem; padding: .75rem; font-size: .875rem; }
+        .users { display: flex; flex-direction: column; gap: .5rem; }
+        .users button { display: flex; flex-direction: column; align-items: flex-start; gap: .125rem; width: 100%; text-align: left;
+            font: inherit; background: #fff; border: 1px solid #d0d7de; border-radius: .5rem; padding: .75rem 1rem; cursor: pointer; }
+        .users button:hover { border-color: #0969da; background: #f6f8fa; }
+        .detail { font-size: .8125rem; color: #59636e; }
+        .signed-in { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 1rem; font-size: .875rem; }
+        .signed-in button { font: inherit; background: none; border: 1px solid #d0d7de; border-radius: .375rem; padding: .25rem .75rem; cursor: pointer; }
+    </style>
+</head>
+<body>
+<main>
+    <h1>@Texts.Title</h1>
+
+    @if (Message is not null)
+    {
+        <p class="message" role="status">@Message</p>
+    }
+
+    @if (SignedInAs is not null)
+    {
+        <form class="signed-in" method="post" action="@FakeSignInEndpoints.SignOutAction(BasePath)">
+            <span>@Texts.SignedInAs <strong>@SignedInAs</strong></span>
+            <AntiforgeryField Tokens="Antiforgery" />
+            <button type="submit">@Texts.SignOut</button>
+        </form>
+    }
+
+    <p>@Texts.Prompt</p>
+    <p class="warning">@Texts.Warning</p>
+
+    @if (Users.Count == 0)
+    {
+        <p>@Texts.NoUsers</p>
+    }
+    else
+    {
+        <form class="users" method="post" action="@FakeSignInEndpoints.SignInAction(BasePath)">
+            <AntiforgeryField Tokens="Antiforgery" />
+            @if (ReturnUrl is not null)
+            {
+                <input type="hidden" name="@FakeSignInEndpoints.ReturnUrlParameter" value="@ReturnUrl">
+            }
+            @foreach (var user in Users)
+            {
+                <button type="submit" name="@FakeSignInEndpoints.UserIdField" value="@user.Id">
+                    <strong>@user.Name</strong>
+                    @if (Detail(user) is { Length: > 0 } detail)
+                    {
+                        <span class="detail">@detail</span>
+                    }
+                </button>
+            }
+        </form>
+    }
+</main>
+</body>
+</html>
+
+@code {
+    [Parameter, EditorRequired] public FakeSignInTexts Texts { get; set; } = default!;
+    [Parameter, EditorRequired] public IReadOnlyList<FakeUser> Users { get; set; } = default!;
+    [Parameter, EditorRequired] public string BasePath { get; set; } = default!;
+    [Parameter, EditorRequired] public AntiforgeryTokenSet Antiforgery { get; set; } = default!;
+    [Parameter] public string? ReturnUrl { get; set; }
+    [Parameter] public string? SignedInAs { get; set; }
+    [Parameter] public string? Message { get; set; }
+
+    private static string Detail(FakeUser user) =>
+        string.Join(" · ", new[] { user.Email, user.Roles.Count > 0 ? string.Join(", ", user.Roles) : null }
+            .Where(part => !string.IsNullOrWhiteSpace(part)));
+}

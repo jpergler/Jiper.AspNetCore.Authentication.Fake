@@ -1,0 +1,8 @@
+@if (Tokens.FormFieldName is { } name && Tokens.RequestToken is { } token)
+{
+    <input type="hidden" name="@name" value="@token">
+}
+
+@code {
+    [Parameter, EditorRequired] public AntiforgeryTokenSet Tokens { get; set; } = default!;
+}
