@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <IsPackable>true</IsPackable>
+    <PackageId>Jiper.AspNetCore.Authentication.Fake</PackageId>
+    <Description>A fake sign-in for ASP.NET Core: pick one of a few configured users instead of authenticating against an identity provider. For local development, automated tests and agents — never for production.</Description>
+    <PackageTags>aspnetcore;authentication;fake;testing;development;sign-in</PackageTags>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\..\README.md" Pack="true" PackagePath="\" />
+    <InternalsVisibleTo Include="Jiper.AspNetCore.Authentication.Fake.Tests" />
+  </ItemGroup>
+
+</Project>
