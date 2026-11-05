@@ -1,4 +1,6 @@
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
@@ -9,10 +11,12 @@ namespace Jiper.AspNetCore.Authentication.Fake;
 public static class FakeSignInExtensions
 {
     /// <summary>
-    /// Adds the fake sign-in. The application refuses to start in an environment the options do
-    /// not allow (only <c>Development</c> by default). The users come from the
-    /// <c>FakeAuthentication:Users</c> configuration section unless another source is registered
-    /// (<see cref="AddFakeUserSource{TSource}"/>, <see cref="AddFakeUsers"/>).
+    /// Adds the fake sign-in as the <see cref="FakeAuthenticationDefaults.AuthenticationScheme"/>
+    /// scheme: a cookie that a challenge sends to the sign-in page. Map its page and endpoints with
+    /// <see cref="FakeSignInEndpoints.MapFakeSignIn"/>. The application refuses to start in an
+    /// environment the options do not allow (only <c>Development</c> by default). The users come
+    /// from the <c>FakeAuthentication:Users</c> configuration section unless another source is
+    /// registered (<see cref="AddFakeUserSource{TSource}"/>, <see cref="AddFakeUsers"/>).
     /// </summary>
     public static AuthenticationBuilder AddFakeSignIn(this AuthenticationBuilder builder, Action<FakeSignInOptions>? configure = null)
     {
@@ -23,6 +27,20 @@ public static class FakeSignInExtensions
             .ValidateOnStart();
         builder.Services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<FakeSignInOptions>, FakeSignInOptionsValidator>());
         builder.Services.TryAddScoped<IFakeUserSource, ConfigurationFakeUserSource>();
+        builder.Services.TryAddSingleton<FakeSignInMarker>();
+        builder.Services.AddAntiforgery();
+
+        builder.AddCookie(FakeAuthenticationDefaults.AuthenticationScheme, FakeAuthenticationDefaults.DisplayName, _ => { });
+        builder.Services.AddOptions<CookieAuthenticationOptions>(FakeAuthenticationDefaults.AuthenticationScheme)
+            .Configure<IOptions<FakeSignInOptions>>((cookie, fake) =>
+            {
+                cookie.LoginPath = fake.Value.Path;
+                cookie.AccessDeniedPath = fake.Value.Path.Add(FakeSignInEndpoints.AccessDeniedPath);
+                cookie.ReturnUrlParameter = FakeSignInEndpoints.ReturnUrlParameter;
+                cookie.Cookie.Name = FakeAuthenticationDefaults.CookieName;
+                cookie.Cookie.HttpOnly = true;
+                cookie.Cookie.SameSite = SameSiteMode.Lax;
+            });
 
         return builder;
     }

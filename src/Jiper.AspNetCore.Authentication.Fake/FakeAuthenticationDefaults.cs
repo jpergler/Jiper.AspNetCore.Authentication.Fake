@@ -12,6 +12,9 @@ public static class FakeAuthenticationDefaults
     /// <summary>Where the page with the users to pick from is served.</summary>
     public const string Path = "/_fake-sign-in";
 
+    /// <summary>The name of the cookie that keeps the signed-in user.</summary>
+    public const string CookieName = ".Jiper.FakeSignIn";
+
     /// <summary>The configuration section the default user source reads.</summary>
     public const string ConfigurationSection = "FakeAuthentication";
 }

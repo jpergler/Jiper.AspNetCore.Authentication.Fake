@@ -17,8 +17,9 @@ public sealed class FakeSignInOptions
     public PathString Path { get; set; } = FakeAuthenticationDefaults.Path;
 
     /// <summary>
-    /// Whether a user can be signed in by a plain link (<c>GET {Path}/{userId}</c>) without the page
-    /// in between — what automated tests and agents use. On by default.
+    /// Whether a user can be signed in and out by a plain link — <c>GET {Path}/as/{userId}</c> and
+    /// <c>GET {Path}/sign-out</c> — without the page in between: what automated tests and agents
+    /// use. On by default. Off, signing in and out goes only through the page's forms.
     /// </summary>
     public bool AllowDirectSignIn { get; set; } = true;
 
